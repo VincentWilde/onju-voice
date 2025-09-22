@@ -33,7 +33,8 @@ class ElevenLabs:
             response = requests.request("GET", f"{self.URL}voices", headers=self.headers)
             voices_dict={}
             for elevenvoice in response.json().get('voices'):
-                if(elevenvoice['category'] == "cloned"):
+                # Include cloned, professional, generated, and premade voices
+                if elevenvoice['category'] in ["cloned", "professional", "generated", "premade"]:
                     voices_dict[elevenvoice['name']] = {
                         "voice_id": elevenvoice['voice_id'],
                         "name": elevenvoice['name'],

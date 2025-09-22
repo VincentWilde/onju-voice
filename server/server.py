@@ -24,6 +24,7 @@ install(show_locals=False)
 from devices import DeviceManager
 from elevenlabs import ElevenLabs
 from llm import OpenAIFunctionCalling
+from local_audio import LocalAudioPlayer
 
 # listen to UDP packets from devices & use Voice Activity Detection (VAD) to add spoken segments to transcribe queue
 def listen_detect(queue, manager, config):
@@ -120,7 +121,7 @@ def listen_detect(queue, manager, config):
 
 
 # transcribe audio segments from queue, get LLM response, and send TTS to device
-def transcribe_respond(queue, tts, llm, config):
+def transcribe_respond(queue, tts, llm, config, local_player=None):
     tic = time.time()
     audio_model = whisper.load_model(config['transcribe']['whisper_model'])
     print(
@@ -137,7 +138,9 @@ def transcribe_respond(queue, tts, llm, config):
         with warnings.catch_warnings():  # stop repeated warnings from Whisper
             warnings.simplefilter("ignore")
             res = audio_model.transcribe(
-                data.astype(np.float32) / 32768.0, initial_prompt=device.last_response
+                data.astype(np.float32) / 32768.0, 
+                initial_prompt=device.last_response,
+                language=config['transcribe']['whisper_language']
             )
 
         if "text" in res:
@@ -157,6 +160,11 @@ def transcribe_respond(queue, tts, llm, config):
                             device, text_response, path_name=config['audio_dir']
                         )
                         if wav_fname:
+                            # Riproduzione audio sulle casse del server (in parallelo)
+                            if local_player:
+                                local_player.play_audio_async(os.path.join(config['audio_dir'], wav_fname))
+                            
+                            # Invio audio alla board
                             device.send_audio(wav_fname, mic_timeout=10)
                         else:
                             # TODO: send placeholder response saying there's an issue
@@ -277,12 +285,13 @@ def main(**kwargs):
     manager = DeviceManager(config)
     tts = ElevenLabs(config)
     llm = OpenAIFunctionCalling(config)
+    local_player = LocalAudioPlayer(config)
 
     atexit.register(manager.save_to_json)
 
     threads = [
         threading.Thread(target=listen_detect, args=(queue, manager, config), daemon=True),
-        threading.Thread(target=transcribe_respond, args=(queue, tts, llm, config), daemon=True),
+        threading.Thread(target=transcribe_respond, args=(queue, tts, llm, config, local_player), daemon=True),
         threading.Thread(target=multicast_listen, args=(manager,config), daemon=True),
     ]
 

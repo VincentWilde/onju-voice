@@ -6,7 +6,8 @@ log_dir: "logs"
 audio_dir: "data"
 greeting_wav: "hello_imhere.wav"
 temp_wav_fname: "temp_response.wav"
-elevenlabs_default_voice: "Samantha"
+elevenlabs_default_voice: "Arcadays"
+local_audio_playback: True # Play audio on server speakers in addition to sending to device
 
 devices_file: "devices.json"
 voices_file: "voices.json"
@@ -20,7 +21,7 @@ maubot:
 llm:
   gpt_model: "gpt-3.5-turbo" #  ensure function calling works (> "gpt-3.5-turbo-0613")
   max_messages: 15 # should probably make this pruning time or "conversation" -based instead of count-based
-  users_name: "Justin"
+  users_name: "Larry"
   init_prompt: >
     You are a friendly assistant to the user, {USER}, and you ALWAYS respond in less than 20 words. You are observant of all the details in the data you have in order to come across as highly observant, emotionally intelligent and humanlike in your responses.
   notes_prompt_append: >
@@ -53,7 +54,8 @@ vad:
 transcribe:
   period: 30 # seconds between unfinished transcriptions being updated. This is only ever used for demos with screens that show the transcription in real-time, otherwise set to high value
   no_speech_prob: 0.45 # probability of no speech for a segment to be considered a transcription
-  whisper_model: "base.en" # can try medium.en for better results (slower & more memory)
+  whisper_model: "base" # can try medium for better results (slower & more memory)
+  whisper_language: "it" # language code for Whisper transcription
 
 
 udp: # receiving audio from ESP32
